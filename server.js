@@ -11,6 +11,12 @@ const PORT = Number(process.env.PORT ?? 3000);
 // with SAVED_FILE.
 const SAVED_PATH = process.env.SAVED_FILE ?? fileURLToPath(new URL("./saved.json", import.meta.url));
 
+/** The saved jobs as full job objects, in saved order. */
+async function getSavedJobs() {
+  const jobs = await loadJobs();
+  return savedJobs(jobs, await loadSavedIds(SAVED_PATH));
+}
+
 function sendJson(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(body));
@@ -33,9 +39,7 @@ export function createApp() {
         return sendJson(res, 200, searchJobs(jobs, url.searchParams.get("q")));
       }
       if (req.method === "GET" && url.pathname === "/api/saved") {
-        const jobs = await loadJobs();
-        const savedIds = await loadSavedIds(SAVED_PATH);
-        return sendJson(res, 200, savedJobs(jobs, savedIds));
+        return sendJson(res, 200, await getSavedJobs());
       }
       if (req.method === "POST" && url.pathname === "/api/saved") {
         let body;
@@ -54,7 +58,7 @@ export function createApp() {
         }
         const savedIds = addSavedId(await loadSavedIds(SAVED_PATH), jobId);
         await storeSavedIds(SAVED_PATH, savedIds);
-        return sendJson(res, 200, savedJobs(jobs, savedIds));
+        return sendJson(res, 200, await getSavedJobs());
       }
       if (req.method === "DELETE" && url.pathname.startsWith("/api/saved/")) {
         const jobId = decodeURIComponent(url.pathname.slice("/api/saved/".length));
@@ -64,8 +68,7 @@ export function createApp() {
         }
         const next = removeSavedId(savedIds, jobId);
         await storeSavedIds(SAVED_PATH, next);
-        const jobs = await loadJobs();
-        return sendJson(res, 200, savedJobs(jobs, next));
+        return sendJson(res, 200, await getSavedJobs());
       }
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/app.js")) {
         const file = url.pathname === "/" ? "index.html" : "app.js";

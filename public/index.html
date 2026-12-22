@@ -10,10 +10,12 @@
       ul { padding: 0; }
       input { font-size: 16px; padding: 8px; width: 100%; box-sizing: border-box; }
       button { margin-left: 8px; }
+      #error { color: #b00020; }
     </style>
   </head>
   <body>
     <h1>Jobs</h1>
+    <p id="error" role="alert" hidden></p>
     <input id="search" placeholder="Search by title, company or place" />
     <ul id="jobs"></ul>
     <h2>Saved jobs</h2>

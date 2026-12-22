@@ -62,6 +62,7 @@ test("saved API: save, list, remove, and clear errors", async (t) => {
     body: { error: 'Unknown jobId: "nope"' },
   });
   assert.equal((await call("/api/saved", json({}))).status, 400);
+  assert.equal((await call("/api/saved", json({ jobId: "   " }))).status, 400);
   const badJson = await fetch(`${base}/api/saved`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -82,4 +83,23 @@ test("saved API: save, list, remove, and clear errors", async (t) => {
   t.after(() => new Promise((resolve) => fresh.close(resolve)));
   const freshRes = await fetch(`http://localhost:${fresh.address().port}/api/saved`);
   assert.deepEqual((await freshRes.json()).map((j) => j.id), ["j3"]);
+});
+
+test("the page serves the saved-jobs section and script", async (t) => {
+  // Runs after the API test above, so the server module is already loaded
+  // with its temp saved file; this test only reads the page and the script.
+  const { createApp } = await import("../server.js");
+  const server = createApp();
+  await new Promise((resolve) => server.listen(0, resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const base = `http://localhost:${server.address().port}`;
+
+  const page = await (await fetch(`${base}/`)).text();
+  assert.match(page, /<h2>Saved jobs<\/h2>/);
+  assert.match(page, /id="saved"/);
+  assert.match(page, /id="saved-empty"/);
+
+  const script = await (await fetch(`${base}/app.js`)).text();
+  assert.match(script, /\/api\/saved/);
+  assert.match(script, /Saved ✓/);
 });

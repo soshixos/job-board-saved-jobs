@@ -2,6 +2,16 @@ const list = document.getElementById("jobs");
 const search = document.getElementById("search");
 const savedList = document.getElementById("saved");
 const savedEmpty = document.getElementById("saved-empty");
+const errorBox = document.getElementById("error");
+
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.hidden = false;
+}
+
+function clearError() {
+  errorBox.hidden = true;
+}
 
 async function loadJson(url, options) {
   const res = await fetch(url, options);
@@ -24,8 +34,12 @@ async function showSaved() {
     const remove = document.createElement("button");
     remove.textContent = "Remove";
     remove.addEventListener("click", async () => {
-      await loadJson(`/api/saved/${encodeURIComponent(job.id)}`, { method: "DELETE" });
-      await refresh();
+      try {
+        await loadJson(`/api/saved/${encodeURIComponent(job.id)}`, { method: "DELETE" });
+        await refresh();
+      } catch (err) {
+        showError(err.message);
+      }
     });
     li.append(remove);
     savedList.append(li);
@@ -34,26 +48,35 @@ async function showSaved() {
 }
 
 async function show(query = "") {
-  const jobs = await loadJson(`/api/jobs?q=${encodeURIComponent(query)}`);
-  const savedIds = await showSaved();
-  list.innerHTML = "";
-  for (const job of jobs) {
-    const li = document.createElement("li");
-    li.textContent = `${jobLine(job)} `;
-    const save = document.createElement("button");
-    const isSaved = savedIds.has(job.id);
-    save.textContent = isSaved ? "Saved ✓" : "Save";
-    save.disabled = isSaved;
-    save.addEventListener("click", async () => {
-      await loadJson("/api/saved", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jobId: job.id }),
+  try {
+    const jobs = await loadJson(`/api/jobs?q=${encodeURIComponent(query)}`);
+    const savedIds = await showSaved();
+    list.innerHTML = "";
+    for (const job of jobs) {
+      const li = document.createElement("li");
+      li.textContent = `${jobLine(job)} `;
+      const save = document.createElement("button");
+      const isSaved = savedIds.has(job.id);
+      save.textContent = isSaved ? "Saved ✓" : "Save";
+      save.disabled = isSaved;
+      save.addEventListener("click", async () => {
+        try {
+          await loadJson("/api/saved", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ jobId: job.id }),
+          });
+          await refresh();
+        } catch (err) {
+          showError(err.message);
+        }
       });
-      await refresh();
-    });
-    li.append(save);
-    list.append(li);
+      li.append(save);
+      list.append(li);
+    }
+    clearError();
+  } catch (err) {
+    showError(err.message);
   }
 }
 

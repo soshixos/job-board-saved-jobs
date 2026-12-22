@@ -60,3 +60,11 @@ show a count of saved jobs in the page heading.
 Note: this code was written with the help of an AI coding assistant (Muse).
 No personal data is included, and the jobs and companies are the made-up ones
 from the starter.
+
+The API:
+
+| Method | Path | What it does |
+| ------ | ---- | ------------ |
+| `POST` | `/api/saved` | Save a job: body `{ "jobId": "..." }`, returns the saved list |
+| `GET` | `/api/saved` | List the saved jobs as full job objects, in saved order |
+| `DELETE` | `/api/saved/:jobId` | Remove one job, returns the saved list |
